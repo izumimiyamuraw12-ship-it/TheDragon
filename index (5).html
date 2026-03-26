@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TheDragon — Servidor Minecraft</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600&family=Raleway:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #050507;
+    --deep: #0a0a10;
+    --dark: #10101a;
+    --card: #13131f;
+    --border: #1e1e30;
+    --ember: #c0392b;
+    --fire: #e74c3c;
+    --gold: #d4a017;
+    --gold-light: #f0c040;
+    --smoke: #3a3a5c;
+    --text: #c8c8d8;
+    --muted: #6a6a8a;
+    --white: #f0eeff;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: 'Raleway', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* ── NOISE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    opacity: 0.35;
+  }
+
+  /* ── HERO ── */
+  #hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    text-align: center;
+    padding: 2rem;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 10%, rgba(192,57,43,0.18) 0%, transparent 70%),
+      radial-gradient(ellipse 60% 40% at 20% 80%, rgba(212,160,23,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(192,57,43,0.08) 0%, transparent 60%),
+      linear-gradient(180deg, #050507 0%, #0a0a12 60%, #050507 100%);
+  }
+
+  /* Dragon SVG */
+  .dragon-wrap {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    display: flex; align-items: center; justify-content: center;
+    pointer-events: none;
+  }
+  .dragon-wrap svg {
+    width: min(700px, 95vw);
+    opacity: 0.10;
+    filter: drop-shadow(0 0 60px rgba(192,57,43,0.5));
+    animation: dragonFloat 8s ease-in-out infinite;
+  }
+  @keyframes dragonFloat {
+    0%,100% { transform: translateY(0) scale(1); }
+    50%      { transform: translateY(-18px) scale(1.02); }
+  }
+
+  /* Ember particles */
+  .embers {
+    position: absolute; inset: 0; overflow: hidden; pointer-events: none;
+  }
+  .ember {
+    position: absolute;
+    width: 3px; height: 3px;
+    border-radius: 50%;
+    background: var(--fire);
+    box-shadow: 0 0 6px 2px rgba(231,76,60,0.7);
+    animation: rise var(--dur, 6s) var(--delay, 0s) infinite ease-in;
+    left: var(--x, 50%);
+    bottom: -10px;
+    opacity: 0;
+  }
+  @keyframes rise {
+    0%   { transform: translateY(0) translateX(0) scale(1); opacity: 0; }
+    10%  { opacity: 1; }
+    80%  { opacity: 0.6; }
+    100% { transform: translateY(-90vh) translateX(var(--drift, 30px)) scale(0.3); opacity: 0; }
+  }
+
+  /* Scanlines */
+  #hero::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(
+      0deg, transparent, transparent 2px,
+      rgba(0,0,0,0.04) 2px, rgba(0,0,0,0.04) 4px
+    );
+    pointer-events: none;
+  }
+
+  .hero-content { position: relative; z-index: 2; }
+
+  .hero-eyebrow {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(0.65rem, 1.5vw, 0.8rem);
+    letter-spacing: 0.4em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 1.2rem;
+    animation: fadeUp 1s 0.2s both;
+  }
+
+  .hero-title {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: clamp(3rem, 10vw, 8rem);
+    font-weight: 900;
+    line-height: 1;
+    color: var(--white);
+    text-shadow:
+      0 0 40px rgba(192,57,43,0.6),
+      0 0 100px rgba(192,57,43,0.3),
+      0 2px 0 #000;
+    animation: fadeUp 1s 0.4s both;
+    letter-spacing: -0.02em;
+  }
+
+  .hero-title span {
+    background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 40%, var(--fire) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+    filter: drop-shadow(0 0 20px rgba(212,160,23,0.4));
+  }
+
+  .hero-sub {
+    margin-top: 1.2rem;
+    font-size: clamp(0.9rem, 2vw, 1.1rem);
+    font-weight: 300;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    animation: fadeUp 1s 0.6s both;
+  }
+
+  .hero-ip-box {
+    margin-top: 2.5rem;
+    display: inline-flex; align-items: center; gap: 0;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    animation: fadeUp 1s 0.8s both;
+    box-shadow: 0 0 30px rgba(192,57,43,0.1), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+  .hero-ip-label {
+    padding: 0.8rem 1.2rem;
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    color: var(--gold);
+    border-right: 1px solid var(--border);
+    white-space: nowrap;
+    text-transform: uppercase;
+  }
+  .hero-ip-value {
+    padding: 0.8rem 1.4rem;
+    font-family: 'Courier New', monospace;
+    font-size: 1rem;
+    color: var(--white);
+    letter-spacing: 0.05em;
+  }
+  #copy-btn {
+    padding: 0.8rem 1.2rem;
+    background: var(--ember);
+    border: none; cursor: pointer;
+    color: #fff;
+    font-size: 0.75rem;
+    font-family: 'Cinzel', serif;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    transition: background 0.2s, transform 0.1s;
+    white-space: nowrap;
+  }
+  #copy-btn:hover { background: var(--fire); }
+  #copy-btn:active { transform: scale(0.96); }
+
+  .hero-cta {
+    margin-top: 3rem;
+    display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center;
+    animation: fadeUp 1s 1s both;
+  }
+  .btn-primary {
+    padding: 0.85rem 2.2rem;
+    background: linear-gradient(135deg, var(--ember), var(--fire));
+    border: none; border-radius: 4px;
+    color: #fff;
+    font-family: 'Cinzel', serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer; text-decoration: none;
+    box-shadow: 0 4px 20px rgba(192,57,43,0.4);
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(192,57,43,0.6);
+  }
+  .btn-discord {
+    padding: 0.85rem 2.2rem;
+    background: #5865F2;
+    border: none; border-radius: 4px;
+    color: #fff;
+    font-family: 'Cinzel', serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer; text-decoration: none;
+    display: inline-flex; align-items: center; gap: 0.5rem;
+    box-shadow: 0 4px 20px rgba(88,101,242,0.35);
+    transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+  }
+  .btn-discord:hover {
+    background: #4752c4;
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(88,101,242,0.5);
+  }
+    padding: 0.85rem 2.2rem;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    color: var(--text);
+    font-family: 'Cinzel', serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer; text-decoration: none;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+
+  .scroll-hint {
+    position: absolute; bottom: 2rem; left: 50%;
+    transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    color: var(--muted); font-size: 0.65rem;
+    letter-spacing: 0.3em; text-transform: uppercase;
+    animation: fadeUp 1s 1.4s both;
+    z-index: 2;
+  }
+  .scroll-line {
+    width: 1px; height: 40px;
+    background: linear-gradient(to bottom, var(--ember), transparent);
+    animation: scrollPulse 2s infinite;
+  }
+  @keyframes scrollPulse {
+    0%,100% { opacity: 0.3; } 50% { opacity: 1; }
+  }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.2rem 3rem;
+    background: rgba(5,5,7,0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    transition: padding 0.3s;
+  }
+  nav.scrolled { padding: 0.8rem 3rem; }
+  .nav-logo {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: 1.1rem;
+    color: var(--white);
+    text-decoration: none;
+    letter-spacing: 0.05em;
+  }
+  .nav-logo span { color: var(--fire); }
+  .nav-links { display: flex; gap: 2rem; list-style: none; }
+  .nav-links a {
+    font-family: 'Cinzel', serif;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--gold); }
+  .nav-join {
+    padding: 0.5rem 1.4rem;
+    background: var(--ember);
+    border-radius: 3px;
+    color: #fff;
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-decoration: none;
+    transition: background 0.2s;
+  }
+  .nav-join:hover { background: var(--fire); }
+
+  /* ── SECTION BASE ── */
+  section { position: relative; z-index: 1; padding: 6rem 2rem; }
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  .section-tag {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.4em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+  }
+  .section-title {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: clamp(1.6rem, 4vw, 2.8rem);
+    color: var(--white);
+    line-height: 1.15;
+    margin-bottom: 1rem;
+    text-shadow: 0 0 30px rgba(192,57,43,0.3);
+  }
+  .section-desc {
+    max-width: 540px;
+    color: var(--muted);
+    line-height: 1.75;
+    font-size: 0.95rem;
+  }
+  .divider {
+    width: 60px; height: 2px;
+    background: linear-gradient(90deg, var(--ember), transparent);
+    margin: 1.5rem 0;
+  }
+
+  /* ── STATS BAR ── */
+  #stats {
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    padding: 2.5rem 2rem;
+  }
+  .stats-grid {
+    display: flex; flex-wrap: wrap; justify-content: center;
+    gap: 0; max-width: 900px; margin: 0 auto;
+  }
+  .stat-item {
+    flex: 1; min-width: 180px;
+    text-align: center;
+    padding: 1.5rem;
+    border-right: 1px solid var(--border);
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-num {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: clamp(2rem, 5vw, 3rem);
+    color: var(--fire);
+    line-height: 1;
+    filter: drop-shadow(0 0 10px rgba(231,76,60,0.4));
+  }
+  .stat-label {
+    font-family: 'Cinzel', serif;
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-top: 0.4rem;
+  }
+
+  /* ── FEATURES ── */
+  #features { background: var(--deep); }
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5px;
+    margin-top: 3.5rem;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+  .feature-card {
+    background: var(--card);
+    padding: 2.5rem 2rem;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.3s;
+  }
+  .feature-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--ember), transparent);
+    transform: scaleX(0);
+    transition: transform 0.4s;
+  }
+  .feature-card:hover { background: #16162a; }
+  .feature-card:hover::before { transform: scaleX(1); }
+
+  .feature-icon {
+    font-size: 2rem;
+    margin-bottom: 1.2rem;
+    display: block;
+    filter: drop-shadow(0 0 8px rgba(231,76,60,0.5));
+  }
+  .feature-name {
+    font-family: 'Cinzel', serif;
+    font-size: 0.9rem;
+    letter-spacing: 0.1em;
+    color: var(--white);
+    margin-bottom: 0.6rem;
+    text-transform: uppercase;
+  }
+  .feature-desc {
+    font-size: 0.875rem;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* ── RULES ── */
+  #rules { background: var(--black); }
+  .rules-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    margin-top: 3rem;
+    align-items: start;
+  }
+  @media(max-width:700px){ .rules-layout { grid-template-columns: 1fr; gap: 2rem; } }
+  .rule-list { list-style: none; }
+  .rule-list li {
+    display: flex; align-items: flex-start; gap: 1rem;
+    padding: 1rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.9rem;
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .rule-num {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: 1.1rem;
+    color: var(--ember);
+    min-width: 2rem;
+    line-height: 1;
+    margin-top: 0.1rem;
+  }
+  .rules-deco {
+    display: flex; align-items: center; justify-content: center;
+  }
+  .rules-deco svg {
+    width: 280px; opacity: 0.15;
+    filter: drop-shadow(0 0 30px rgba(192,57,43,0.4));
+    animation: dragonFloat 10s ease-in-out infinite;
+  }
+
+  /* ── JOIN ── */
+  #join {
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    text-align: center;
+  }
+  .join-steps {
+    display: flex; flex-wrap: wrap; justify-content: center;
+    gap: 2rem;
+    margin: 3rem 0;
+  }
+  .join-step {
+    flex: 1; min-width: 200px; max-width: 260px;
+    text-align: center;
+  }
+  .step-num {
+    width: 50px; height: 50px;
+    border-radius: 50%;
+    background: var(--ember);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1rem;
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: 1.1rem;
+    color: #fff;
+    box-shadow: 0 0 20px rgba(192,57,43,0.4);
+  }
+  .step-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.8rem;
+    letter-spacing: 0.15em;
+    color: var(--white);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+  .step-desc { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+
+  /* ── FOOTER ── */
+  footer {
+    background: var(--black);
+    border-top: 1px solid var(--border);
+    padding: 3rem 2rem 2rem;
+    text-align: center;
+    position: relative; z-index: 1;
+  }
+  .footer-logo {
+    font-family: 'Cinzel Decorative', cursive;
+    font-size: 1.4rem;
+    color: var(--white);
+    margin-bottom: 0.5rem;
+  }
+  .footer-logo span { color: var(--fire); }
+  .footer-text { font-size: 0.8rem; color: var(--muted); letter-spacing: 0.05em; }
+  .footer-copy {
+    margin-top: 2rem;
+    font-size: 0.7rem;
+    color: var(--smoke);
+    letter-spacing: 0.1em;
+  }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .reveal {
+    opacity: 0; transform: translateY(30px);
+    transition: opacity 0.7s, transform 0.7s;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ── EDITION TABS ── */
+  .edition-tabs {
+    display: flex; gap: 0; justify-content: center;
+    margin: 2rem auto 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    width: fit-content;
+  }
+  .edition-tab {
+    padding: 0.85rem 2rem;
+    background: transparent;
+    border: none; cursor: pointer;
+    color: var(--muted);
+    font-family: 'Cinzel', serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 0.5rem;
+    transition: background 0.2s, color 0.2s;
+    border-right: 1px solid var(--border);
+  }
+  .edition-tab:last-child { border-right: none; }
+  .edition-tab.active {
+    background: var(--ember);
+    color: #fff;
+  }
+  .edition-tab:not(.active):hover { background: rgba(255,255,255,0.04); color: var(--text); }
+  .tab-icon { font-size: 1rem; }
+  .edition-panel { margin-top: 2.5rem; }
+  @media(max-width: 640px) {
+    nav { padding: 1rem 1.5rem; }
+    .nav-links { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="navbar">
+  <a href="#hero" class="nav-logo">The<span>Dragon</span></a>
+  <ul class="nav-links">
+    <li><a href="#features">Modos</a></li>
+    <li><a href="#rules">Regras</a></li>
+    <li><a href="#join">Entrar</a></li>
+    <li><a href="https://discord.gg/jSm6Y6qF" target="_blank" style="color:#5865F2">Discord</a></li>
+  </ul>
+  <a href="#join" class="nav-join">Jogar Agora</a>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg"></div>
+
+  <div class="embers" id="embers"></div>
+
+  <div class="dragon-wrap">
+    <svg viewBox="0 0 800 500" xmlns="http://www.w3.org/2000/svg" fill="none">
+      <!-- Corpo do dragão estilizado -->
+      <ellipse cx="400" cy="280" rx="200" ry="90" fill="#c0392b" opacity="0.6"/>
+      <!-- Asas -->
+      <path d="M200 280 Q80 160 100 80 Q160 140 240 240 Z" fill="#8b0000" opacity="0.8"/>
+      <path d="M600 280 Q720 160 700 80 Q640 140 560 240 Z" fill="#8b0000" opacity="0.8"/>
+      <!-- Membrana da asa esquerda -->
+      <path d="M200 280 Q130 200 140 120 Q160 150 180 180 Q160 140 200 120 Q210 160 220 200 Z" fill="#c0392b" opacity="0.4"/>
+      <!-- Membrana da asa direita -->
+      <path d="M600 280 Q670 200 660 120 Q640 150 620 180 Q640 140 600 120 Q590 160 580 200 Z" fill="#c0392b" opacity="0.4"/>
+      <!-- Pescoço -->
+      <path d="M350 210 Q370 150 390 100 Q400 140 410 150 Q390 160 380 220 Z" fill="#8b0000" opacity="0.9"/>
+      <!-- Cabeça -->
+      <ellipse cx="395" cy="85" rx="45" ry="30" fill="#c0392b" opacity="0.9"/>
+      <!-- Chifres -->
+      <path d="M375 65 Q360 30 370 10" stroke="#d4a017" stroke-width="3" stroke-linecap="round"/>
+      <path d="M415 65 Q430 30 420 10" stroke="#d4a017" stroke-width="3" stroke-linecap="round"/>
+      <!-- Olho -->
+      <circle cx="380" cy="82" r="6" fill="#d4a017"/>
+      <circle cx="380" cy="82" r="3" fill="#000"/>
+      <!-- Cauda -->
+      <path d="M590 300 Q680 320 730 280 Q700 350 650 360 Q700 340 640 380" stroke="#8b0000" stroke-width="12" stroke-linecap="round" fill="none"/>
+      <!-- Garras -->
+      <path d="M310 360 Q300 380 290 390 M310 360 Q305 385 295 400 M310 360 Q315 385 310 400" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/>
+      <path d="M490 360 Q500 380 510 390 M490 360 Q495 385 505 400 M490 360 Q485 385 490 400" stroke="#c0392b" stroke-width="3" stroke-linecap="round"/>
+      <!-- Chamas -->
+      <path d="M350 70 Q330 40 310 20 Q335 30 330 60 Z" fill="#e74c3c" opacity="0.7"/>
+      <path d="M330 65 Q300 30 280 5 Q310 20 315 55 Z" fill="#f39c12" opacity="0.5"/>
+      <path d="M370 65 Q360 25 350 0 Q370 15 375 55 Z" fill="#e74c3c" opacity="0.6"/>
+    </svg>
+  </div>
+
+  <div class="hero-content">
+    <p class="hero-eyebrow">Servidor Minecraft Survival</p>
+    <h1 class="hero-title">The<span>Dragon</span></h1>
+    <p class="hero-sub">Forje sua lenda. Desperte o dragão interior.</p>
+
+    <div class="hero-cta">
+      <a href="#join" class="btn-primary">Entrar no Servidor</a>
+      <a href="https://discord.gg/jSm6Y6qF" target="_blank" class="btn-discord">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057c.002.022.015.043.031.055a19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03z"/></svg>
+        Discord
+      </a>
+      <a href="#features" class="btn-secondary">Explorar</a>
+    </div>
+  </div>
+
+  <div class="scroll-hint">
+    <span>Rolar</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="container">
+    <p class="section-tag reveal">Modos de Jogo</p>
+    <h2 class="section-title reveal">Uma aventura épica<br>te espera</h2>
+    <div class="divider reveal"></div>
+    <p class="section-desc reveal">TheDragon oferece uma experiência Survival única, repleta de conteúdo exclusivo, eventos e uma comunidade incrível.</p>
+
+    <div class="features-grid">
+      <div class="feature-card reveal">
+        <span class="feature-icon">⚔️</span>
+        <div class="feature-name">Survival Hardcore</div>
+        <div class="feature-desc">Explore um mundo sem limites. Mine, construa e sobreviva em um mapa gigantesco com recursos exclusivos e biomas personalizados.</div>
+      </div>
+      <div class="feature-card reveal">
+        <span class="feature-icon">🐉</span>
+        <div class="feature-name">Chefes Épicos</div>
+        <div class="feature-desc">Enfrente o lendário Dragão de Fogo e outros chefes customizados com drop de itens raríssimos e habilidades devastadoras.</div>
+      </div>
+      <div class="feature-card reveal">
+        <span class="feature-icon">🏰</span>
+        <div class="feature-name">Clãs & Territórios</div>
+        <div class="feature-desc">Crie ou entre em um clã, reivindique territórios, construa fortalezas e domine o mapa com sua guilda.</div>
+      </div>
+      <div class="feature-card reveal">
+        <span class="feature-icon">💎</span>
+        <div class="feature-name">Economia Real</div>
+        <div class="feature-desc">Mercado de jogadores, leilões, shops automáticos e uma economia viva movida pela comunidade.</div>
+      </div>
+      <div class="feature-card reveal">
+        <span class="feature-icon">🗺️</span>
+        <div class="feature-name">Missões & Dungeons</div>
+        <div class="feature-desc">Dezenas de dungeons instanciadas com puzzles e recompensas. Complete missões diárias para subir no ranking.</div>
+      </div>
+      <div class="feature-card reveal">
+        <span class="feature-icon">🏆</span>
+        <div class="feature-name">Rankings & Eventos</div>
+        <div class="feature-desc">Eventos semanais, torneios PvP, ranking de clãs e recompensas exclusivas para os melhores jogadores.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RULES -->
+<section id="rules">
+  <div class="container">
+    <div class="rules-layout">
+      <div>
+        <p class="section-tag reveal">Código de Conduta</p>
+        <h2 class="section-title reveal">Regras do<br>Servidor</h2>
+        <div class="divider reveal"></div>
+        <ul class="rule-list">
+          <li class="reveal">
+            <span class="rule-num">01</span>
+            <span>Respeite todos os jogadores. Xingamentos, discriminação e assédio resultam em banimento imediato.</span>
+          </li>
+          <li class="reveal">
+            <span class="rule-num">02</span>
+            <span>Cheats, hacks e mods não-permitidos são proibidos. Jogue de forma justa.</span>
+          </li>
+          <li class="reveal">
+            <span class="rule-num">03</span>
+            <span>Sem grief em zonas protegidas. Destruir construções de outros jogadores fora de território de guerra é banível.</span>
+          </li>
+          <li class="reveal">
+            <span class="rule-num">04</span>
+            <span>Não use exploits de bugs. Relate vulnerabilidades para a staff e seja recompensado.</span>
+          </li>
+          <li class="reveal">
+            <span class="rule-num">05</span>
+            <span>Spam e flood no chat são proibidos. Mantenha a conversa saudável e construtiva.</span>
+          </li>
+          <li class="reveal">
+            <span class="rule-num">06</span>
+            <span>Contas alternativas para burlar punições resultam em ban permanente de IP.</span>
+          </li>
+        </ul>
+      </div>
+      <div class="rules-deco reveal">
+        <svg viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg" fill="none">
+          <ellipse cx="200" cy="320" rx="130" ry="70" fill="#c0392b"/>
+          <path d="M70 320 Q10 200 30 100 Q80 170 120 280 Z" fill="#8b0000"/>
+          <path d="M330 320 Q390 200 370 100 Q320 170 280 280 Z" fill="#8b0000"/>
+          <path d="M165 240 Q180 170 195 110 Q205 160 215 170 Q195 180 185 250 Z" fill="#8b0000"/>
+          <ellipse cx="197" cy="95" rx="38" ry="26" fill="#c0392b"/>
+          <path d="M180 78 Q166 45 175 20" stroke="#d4a017" stroke-width="3" stroke-linecap="round"/>
+          <path d="M214 78 Q228 45 219 20" stroke="#d4a017" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="183" cy="92" r="5" fill="#d4a017"/>
+          <circle cx="183" cy="92" r="2.5" fill="#000"/>
+          <path d="M310 340 Q370 360 410 320 Q385 390 345 395" stroke="#8b0000" stroke-width="10" stroke-linecap="round" fill="none"/>
+          <!-- Shield decoration -->
+          <path d="M160 420 L200 400 L240 420 L240 460 Q200 480 160 460 Z" stroke="#d4a017" stroke-width="2" fill="rgba(212,160,23,0.1)"/>
+          <path d="M200 408 L200 472" stroke="#d4a017" stroke-width="1.5"/>
+          <path d="M165 435 L235 435" stroke="#d4a017" stroke-width="1.5"/>
+        </svg>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- JOIN -->
+<section id="join">
+  <div class="container">
+    <p class="section-tag reveal" style="text-align:center">Como Entrar</p>
+    <h2 class="section-title reveal" style="text-align:center">Junte-se ao<br>TheDragon</h2>
+    <div class="divider reveal" style="margin: 1.5rem auto;"></div>
+
+    <!-- Edition Tabs -->
+    <div class="edition-tabs reveal">
+      <button class="edition-tab active" onclick="switchEdition('java')">
+        <span class="tab-icon">☕</span> Java Edition
+      </button>
+      <button class="edition-tab" onclick="switchEdition('bedrock')">
+        <span class="tab-icon">📱</span> Bedrock Edition
+      </button>
+    </div>
+
+    <!-- Java -->
+    <div id="java-panel" class="edition-panel">
+      <div class="join-steps">
+        <div class="join-step reveal">
+          <div class="step-num">1</div>
+          <div class="step-title">Abra o Minecraft</div>
+          <div class="step-desc">Use a versão Java Edition 1.20 ou superior para a melhor experiência.</div>
+        </div>
+        <div class="join-step reveal">
+          <div class="step-num">2</div>
+          <div class="step-title">Adicionar Servidor</div>
+          <div class="step-desc">Vá em Multiplayer → Adicionar Servidor e insira o IP abaixo:
+            <div style="margin-top:0.8rem; display:inline-flex; align-items:center; background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:6px; overflow:hidden;">
+              <span style="padding:0.6rem 1rem; font-family:'Courier New',monospace; color:var(--gold); font-size:0.9rem;">theory-degrees.gl.joinmc.link:25565</span>
+              <button id="copy-java-ip" onclick="copyJavaIP()" style="padding:0.6rem 1rem; background:var(--ember); border:none; cursor:pointer; color:#fff; font-size:0.7rem; font-family:'Cinzel',serif; letter-spacing:0.15em; text-transform:uppercase; white-space:nowrap; transition:background 0.2s;">Copiar</button>
+            </div>
+          </div>
+        </div>
+        <div class="join-step reveal">
+          <div class="step-num">3</div>
+          <div class="step-title">Conectar & Jogar</div>
+          <div class="step-desc">Entre no servidor e comece sua jornada épica no mundo de TheDragon!</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bedrock -->
+    <div id="bedrock-panel" class="edition-panel" style="display:none">
+      <div class="join-steps">
+        <div class="join-step reveal">
+          <div class="step-num">1</div>
+          <div class="step-title">Abra o Minecraft</div>
+          <div class="step-desc">Funciona em Bedrock: Windows 10/11, Xbox, PlayStation, Switch, iOS e Android.</div>
+        </div>
+        <div class="join-step reveal">
+          <div class="step-num">2</div>
+          <div class="step-title">Adicionar Servidor</div>
+          <div class="step-desc">Vá em Jogar → Servidores → Adicionar Servidor e insira o IP e a porta abaixo:
+            <div style="margin-top:0.8rem; display:flex; flex-wrap:wrap; gap:0.6rem; align-items:center;">
+              <div style="display:inline-flex; align-items:center; background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:6px; overflow:hidden;">
+                <span style="padding:0.5rem 0.8rem; font-family:'Cinzel',serif; font-size:0.6rem; letter-spacing:0.2em; color:var(--gold); border-right:1px solid var(--border); text-transform:uppercase;">IP</span>
+                <span style="padding:0.6rem 1rem; font-family:'Courier New',monospace; color:var(--white); font-size:0.85rem;">147.185.221.194</span>
+                <button id="copy-bedrock-ip" onclick="copyBedrockIP()" style="padding:0.6rem 1rem; background:var(--ember); border:none; cursor:pointer; color:#fff; font-size:0.7rem; font-family:'Cinzel',serif; letter-spacing:0.15em; text-transform:uppercase; white-space:nowrap; transition:background 0.2s;">Copiar</button>
+              </div>
+              <div style="display:inline-flex; align-items:center; background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:6px; overflow:hidden;">
+                <span style="padding:0.5rem 0.8rem; font-family:'Cinzel',serif; font-size:0.6rem; letter-spacing:0.2em; color:var(--gold); border-right:1px solid var(--border); text-transform:uppercase;">Porta</span>
+                <span style="padding:0.6rem 1rem; font-family:'Courier New',monospace; color:var(--white); font-size:0.85rem;">25565</span>
+                <button id="copy-bedrock-port" onclick="copyBedrockPort()" style="padding:0.6rem 1rem; background:var(--ember); border:none; cursor:pointer; color:#fff; font-size:0.7rem; font-family:'Cinzel',serif; letter-spacing:0.15em; text-transform:uppercase; white-space:nowrap; transition:background 0.2s;">Copiar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="join-step reveal">
+          <div class="step-num">3</div>
+          <div class="step-title">Conectar & Jogar</div>
+          <div class="step-desc">Entre no servidor e comece sua jornada épica no mundo de TheDragon!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">The<span>Dragon</span></div>
+  <p class="footer-text">Servidor Minecraft Survival • Java & Bedrock Edition</p>
+  <p class="footer-copy">© 2026 TheDragon — Todos os direitos reservados</p>
+</footer>
+
+<script>
+  // Ember particles
+  const embers = document.getElementById('embers');
+  for(let i = 0; i < 28; i++) {
+    const e = document.createElement('div');
+    e.className = 'ember';
+    e.style.setProperty('--x', Math.random()*100+'%');
+    e.style.setProperty('--dur', (5+Math.random()*8)+'s');
+    e.style.setProperty('--delay', (Math.random()*8)+'s');
+    e.style.setProperty('--drift', (Math.random()*80-40)+'px');
+    const size = 2+Math.random()*3;
+    e.style.width = size+'px'; e.style.height = size+'px';
+    embers.appendChild(e);
+  }
+
+  // Nav scroll
+  const navbar = document.getElementById('navbar');
+  window.addEventListener('scroll', () => {
+    navbar.classList.toggle('scrolled', window.scrollY > 60);
+  });
+
+  // Reveal on scroll
+  const revealEls = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach((e,i) => {
+      if(e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i*60);
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+  revealEls.forEach(el => observer.observe(el));
+
+  // Count up
+  const counters = document.querySelectorAll('.stat-num[data-target]');
+  const cObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if(!e.isIntersecting) return;
+      const el = e.target;
+      const target = +el.dataset.target;
+      const suffix = target === 98 ? '%' : '+';
+      let start = 0;
+      const step = () => {
+        start += Math.ceil(target/60);
+        if(start >= target) { el.textContent = target + suffix; return; }
+        el.textContent = start + suffix;
+        requestAnimationFrame(step);
+      };
+      step();
+      cObs.unobserve(el);
+    });
+  }, { threshold: 0.3 });
+  counters.forEach(c => cObs.observe(c));
+
+  // Copy IP
+  // Copy IP with fallback
+  function copyText(text, btnId) {
+    const btn = document.getElementById(btnId);
+    const original = btn.textContent;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = 'Copiado! ✓';
+        setTimeout(() => btn.textContent = original, 2000);
+      }).catch(() => fallbackCopy(text, btn, original));
+    } else {
+      fallbackCopy(text, btn, original);
+    }
+  }
+  function fallbackCopy(text, btn, original) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    try {
+      document.execCommand('copy');
+      btn.textContent = 'Copiado! ✓';
+    } catch(e) {
+      btn.textContent = '147.185.221.194:1596';
+      prompt('Copie o IP abaixo:', text);
+    }
+    document.body.removeChild(ta);
+    setTimeout(() => btn.textContent = original, 2000);
+  }
+  function copyIP()  { copyText('147.185.221.194:1596', 'copy-btn'); }
+  function copyIP2() { copyText('theory-degrees.gl.joinmc.link:25565', 'copy-btn2'); }
+  function copyJavaIP() { copyText('theory-degrees.gl.joinmc.link:25565', 'copy-java-ip'); }
+  function copyBedrockIP()   { copyText('147.185.221.194', 'copy-bedrock-ip'); }
+  function copyBedrockPort() { copyText('25565', 'copy-bedrock-port'); }
+  function switchEdition(ed) {
+    document.getElementById('java-panel').style.display = ed === 'java' ? '' : 'none';
+    document.getElementById('bedrock-panel').style.display = ed === 'bedrock' ? '' : 'none';
+    document.querySelectorAll('.edition-tab').forEach((t,i) => {
+      t.classList.toggle('active', (ed === 'java' && i === 0) || (ed === 'bedrock' && i === 1));
+    });
+  }
+  function copyBedrockIP()   { copyText('147.185.221.194', 'copy-btn-bedrock-ip'); }
+  function copyBedrockPort() { copyText('1596', 'copy-btn-bedrock-port'); }
+</script>
+</body>
+</html>
